@@ -129,7 +129,7 @@ export default function TransactionForm({ categories, onAddTransaction }: FormPr
             type="button"
             className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               direction === "expense"
-                ? "bg-white text-rose-600 shadow-3xs"
+                ? "bg-white text-rose-600 shadow-xs"
                 : "text-slate-500 hover:text-slate-800"
             }`}
             onClick={() => handleDirectionChange("expense")}
@@ -141,7 +141,7 @@ export default function TransactionForm({ categories, onAddTransaction }: FormPr
             type="button"
             className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               direction === "income"
-                ? "bg-white text-emerald-600 shadow-3xs"
+                ? "bg-white text-emerald-600 shadow-xs"
                 : "text-slate-500 hover:text-slate-800"
             }`}
             onClick={() => handleDirectionChange("income")}
@@ -153,7 +153,7 @@ export default function TransactionForm({ categories, onAddTransaction }: FormPr
             type="button"
             className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               direction === "transfer"
-                ? "bg-white text-indigo-600 shadow-3xs"
+                ? "bg-white text-indigo-600 shadow-xs"
                 : "text-slate-500 hover:text-slate-800"
             }`}
             onClick={() => handleDirectionChange("transfer")}

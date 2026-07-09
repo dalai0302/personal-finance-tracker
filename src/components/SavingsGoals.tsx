@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { SavingsGoal } from "../types";
+import { mapKeys } from "../lib/mapKeys";
 import { formatMNT } from "./FinancialStats";
 import { PiggyBank, Calendar, Trash2, Plus, TrendingUp, Sparkles, AlertCircle } from "lucide-react";
 
@@ -32,7 +33,7 @@ export default function SavingsGoals({ token }: SavingsGoalsProps) {
         }
       });
       if (response.ok) {
-        const data = await response.json();
+        const data = mapKeys(await response.json()) as SavingsGoal[];
         setGoals(data);
       }
     } catch (err) {

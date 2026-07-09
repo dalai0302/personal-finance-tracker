@@ -1,5 +1,6 @@
-import React, { useState, useEffect, startTransition, FormEvent } from "react";
-import { User, Transaction, Category, Budget } from "./types";
+import React, { useState, useEffect, useCallback, FormEvent } from "react";
+import { User, Transaction, Category, Budget, Account, RecurringTransaction } from "./types";
+import { mapKeys } from "./lib/mapKeys";
 import FinancialStats from "./components/FinancialStats";
 import TransactionForm from "./components/TransactionForm";
 import TransactionList from "./components/TransactionList";
@@ -9,6 +10,8 @@ import BudgetCoach from "./components/BudgetCoach";
 import CategoryManager from "./components/CategoryManager";
 import StatementImporter from "./components/StatementImporter";
 import SavingsGoals from "./components/SavingsGoals";
+import AccountManager from "./components/AccountManager";
+import RecurringManager from "./components/RecurringManager";
 
 // Lucide Icons for pristine Geometric theme matching
 import { 
@@ -26,7 +29,9 @@ import {
   User as UserIcon,
   PiggyBank,
   CheckCircle,
-  Clock
+  Clock,
+  Repeat,
+  Landmark,
 } from "lucide-react";
 
 export default function App() {
@@ -39,14 +44,17 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [recurring, setRecurring] = useState<RecurringTransaction[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [notification, setNotification] = useState<{ type: "error" | "success"; message: string } | null>(null);
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
 
   // Tab switching state modeling the left nav sidebar of Geometric Balance
-  const [activeTab, setActiveTab] = useState<"dashboard" | "import" | "categories" | "budgets" | "coaching">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "import" | "categories" | "budgets" | "coaching" | "accounts" | "recurring">("dashboard");
 
   // Authentication profile retriever
   useEffect(() => {
@@ -76,26 +84,20 @@ export default function App() {
     initUser();
   }, [token]);
 
-  // Synchronize data tables on change
-  useEffect(() => {
-    if (user && token) {
-      fetchAppData();
-    }
-  }, [user, token]);
-
-  const fetchAppData = async () => {
+  const fetchAppData = useCallback(async () => {
+    if (!token || !user) return;
     setSyncing(true);
     try {
       const headers = { "Authorization": `Bearer ${token}` };
 
       // 1. Fetch Categories
       const resCats = await fetch("/api/categories", { headers });
-      const dataCats = await resCats.json();
+      const dataCats = mapKeys(await resCats.json()) as Category[];
       setCategories(dataCats);
 
       // 2. Fetch Budgets
       const resBudgets = await fetch("/api/budgets", { headers });
-      const dataBudgets = await resBudgets.json();
+      const dataBudgets = mapKeys(await resBudgets.json()) as Budget[];
 
       // Ensure standard budgets are default-filled
       const expenseCats = dataCats.filter((c: Category) => c.type === "expense");
@@ -116,10 +118,19 @@ export default function App() {
       }
       setBudgets(completeBudgets);
 
-      // 3. Fetch Transactions
-      const resTx = await fetch("/api/transactions", { headers });
-      const dataTx = await resTx.json();
-      const sorted = (dataTx as Transaction[]).sort((a,b) => b.occurredAt.localeCompare(a.occurredAt));
+      // 3. Fetch Accounts
+      const resAcc = await fetch("/api/accounts", { headers });
+      if (resAcc.ok) setAccounts(mapKeys(await resAcc.json()));
+
+      // 4. Fetch Recurring Transactions
+      const resRec = await fetch("/api/recurring-transactions", { headers });
+      if (resRec.ok) setRecurring(mapKeys(await resRec.json()));
+
+      // 5. Fetch Transactions
+      const resTx = await fetch("/api/transactions?limit=100", { headers });
+      const dataTx = mapKeys(await resTx.json());
+      const txList = Array.isArray(dataTx) ? dataTx : (dataTx.transactions || []);
+      const sorted = (txList as Transaction[]).sort((a,b) => b.occurredAt.localeCompare(a.occurredAt));
       setTransactions(sorted);
 
     } catch (err) {
@@ -127,7 +138,14 @@ export default function App() {
     } finally {
       setSyncing(false);
     }
-  };
+  }, [token, user]);
+
+  // Synchronize data tables on change
+  useEffect(() => {
+    if (user && token) {
+      fetchAppData();
+    }
+  }, [user, token, fetchAppData]);
 
   // Auth mutations
   const handleAuthSubmit = async (e: FormEvent) => {
@@ -204,9 +222,12 @@ export default function App() {
         throw new Error(resData.error || "Мэдээллийг хадгалахад алдаа гарлаа.");
       }
       await fetchAppData();
+      setNotification({ type: "success", message: "Гүйлгээ амжилттай нэмэгдлээ!" });
+      setTimeout(() => setNotification(null), 3000);
       return true;
     } catch (err: any) {
-      alert("Алдаа: " + err.message);
+      setNotification({ type: "error", message: err.message });
+      setTimeout(() => setNotification(null), 5000);
       return false;
     }
   };
@@ -388,10 +409,8 @@ export default function App() {
               type="button"
               className="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer transition-colors"
               onClick={() => {
-                startTransition(() => {
-                  setIsRegistering(!isRegistering);
-                  setAuthError("");
-                });
+                setIsRegistering(!isRegistering);
+                setAuthError("");
               }}
               id="auth-toggle-selection-btn"
             >
@@ -450,6 +469,30 @@ export default function App() {
             </button>
 
             <button
+              onClick={() => setActiveTab("accounts")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold tracking-wide transition-all uppercase cursor-pointer ${
+                activeTab === "accounts"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              }`}
+            >
+              <div className={`w-2 h-2 rounded-full ${activeTab === "accounts" ? "bg-indigo-650" : "bg-slate-300"}`}></div>
+              Данс
+            </button>
+
+            <button
+              onClick={() => setActiveTab("recurring")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold tracking-wide transition-all uppercase cursor-pointer ${
+                activeTab === "recurring"
+                  ? "bg-indigo-50 text-indigo-700 font-extrabold"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              }`}
+            >
+              <div className={`w-2 h-2 rounded-full ${activeTab === "recurring" ? "bg-indigo-650" : "bg-slate-300"}`}></div>
+              Давталт
+            </button>
+
+            <button
               onClick={() => setActiveTab("categories")}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold tracking-wide transition-all uppercase cursor-pointer ${
                 activeTab === "categories"
@@ -490,7 +533,7 @@ export default function App() {
         {/* User Account Details frame lower */}
         <div className="mt-auto p-8 border-t border-slate-100 flex flex-col gap-4">
           <div className="flex items-center gap-3 select-text">
-            <span className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/50 hover:border-slate-300 flex items-center justify-center text-indigo-600 font-extrabold shadow-3xs flex-shrink-0">
+            <span className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/50 hover:border-slate-300 flex items-center justify-center text-indigo-600 font-extrabold shadow-xs flex-shrink-0">
               <UserIcon className="h-4.5 w-4.5" />
             </span>
             <div className="flex flex-col min-w-0">
@@ -520,6 +563,8 @@ export default function App() {
             <h1 className="text-3xl font-bold mb-1 tracking-tight" id="canvas-header-title">
               {activeTab === "dashboard" && "Сарын Тойм Мэдээлэл"}
               {activeTab === "import" && "Хуулга Хөрвүүлэлт"}
+              {activeTab === "accounts" && "Дансны Мэдээлэл"}
+              {activeTab === "recurring" && "Давтагдах Гүйлгээнүүд"}
               {activeTab === "categories" && "Захиалгат Ангилал"}
               {activeTab === "budgets" && "Төсвийн Лимит Хяналт"}
               {activeTab === "coaching" && "Gemini Санхүүгийн Коуч"}
@@ -527,6 +572,8 @@ export default function App() {
             <p className="text-slate-400 font-medium text-sm select-text">
               {activeTab === "dashboard" && `Сайн байна уу, өнөөдрийн байдлаарх таны хувийн тойм`}
               {activeTab === "import" && "Хаан банк / Голомт банкны Excel/CSV хуулгыг уншуулж автоматжуулаарай"}
+              {activeTab === "accounts" && "Банк болон бэлэн дансуудаа бүртгэж, үлдэгдлийг хянах"}
+              {activeTab === "recurring" && "Түрээс, цалин, сарын төлбөр зэрэг тогтмол гүйлгээнүүдээ автоматжуулах"}
               {activeTab === "categories" && "Санхүүгийн зарцуулалтад уялдуулах хувийн категори сагс"}
               {activeTab === "budgets" && "Алдагдалгүй санхүү бүрдүүлэх гарц, төлөвлөгөө болон хэмнэлтийн зорилт"}
               {activeTab === "coaching" && "Хиймэл оюун ашиглан хуримтлал үүсгэх, зээл дарах, татварын сувгууд асуух"}
@@ -541,7 +588,7 @@ export default function App() {
               </div>
             )}
             
-            <div className="bg-white border border-slate-200 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold font-sans shadow-3xs select-none">
+            <div className="bg-white border border-slate-200 px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold font-sans shadow-xs select-none">
               <Clock className="h-4 w-4 text-slate-400" />
               <span>{new Date().toLocaleDateString("mn-MN", { year: "numeric", month: "short", day: "numeric" })}</span>
             </div>
@@ -557,6 +604,19 @@ export default function App() {
           </div>
         </header>
 
+        {/* Notification Toast */}
+        {notification && (
+          <div
+            className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-2xl shadow-2xl text-xs font-bold border transition-all animate-fadeIn ${
+              notification.type === "error"
+                ? "bg-rose-50 text-rose-800 border-rose-200"
+                : "bg-emerald-50 text-emerald-800 border-emerald-200"
+            }`}
+          >
+            {notification.message}
+          </div>
+        )}
+
         {/* Global Financial metrics cards display area */}
         <div className="mb-8 select-text" id="financial-metric-cards-container">
           <FinancialStats transactions={transactions} />
@@ -571,7 +631,7 @@ export default function App() {
               
               {/* Top / Left part of Dashboard grid (Spending Analysis chart space & AI Advice panel) (8cols) */}
               <div className="col-span-12 lg:col-span-8 flex flex-col gap-8" id="left-stack">
-                <div className="bg-white rounded-3xl border border-slate-100 shadow-3xs p-1 flex-1">
+                <div className="bg-white rounded-3xl border border-slate-100 shadow-xs p-1 flex-1">
                   <CategoryVisualizer transactions={transactions} />
                 </div>
                 
@@ -601,7 +661,21 @@ export default function App() {
             </div>
           )}
 
-          {/* VIEWPORT 3: CUSTOM CATEGORIES MANAGEMENT */}
+          {/* VIEWPORT 3: ACCOUNTS MANAGEMENT */}
+          {activeTab === "accounts" && (
+            <div className="animate-fadeIn" id="inner-accounts-viewport">
+              <AccountManager token={token} />
+            </div>
+          )}
+
+          {/* VIEWPORT 4: RECURRING TRANSACTIONS */}
+          {activeTab === "recurring" && (
+            <div className="animate-fadeIn" id="inner-recurring-viewport">
+              <RecurringManager token={token} />
+            </div>
+          )}
+
+          {/* VIEWPORT 5: CUSTOM CATEGORIES MANAGEMENT */}
           {activeTab === "categories" && (
             <div className="h-full animate-fadeIn" id="inner-categories-viewport">
               <CategoryManager 
@@ -613,7 +687,7 @@ export default function App() {
             </div>
           )}
 
-          {/* VIEWPORT 4: BUDGETING CONTROL CENTER */}
+          {/* VIEWPORT 6: BUDGETING CONTROL CENTER */}
           {activeTab === "budgets" && (
             <div className="space-y-8 animate-fadeIn" id="inner-budgets-viewport">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -655,7 +729,7 @@ export default function App() {
             </div>
           )}
 
-          {/* VIEWPORT 5: AI ADVISORY GURU COCKPIT */}
+          {/* VIEWPORT 7: AI ADVISORY GURU COCKPIT */}
           {activeTab === "coaching" && (
             <div className="max-w-2xl mx-auto h-full" id="inner-coaching-viewport">
               <BudgetCoach transactions={transactions} budgets={budgets} token={token} />

@@ -77,6 +77,32 @@ export interface ImportPreviewItem {
   isValid: boolean;
 }
 
+export interface Account {
+  id: string;
+  user_id: string;
+  name: string;
+  type: string;
+  balance: number;
+  currency: string;
+  created_at: string;
+}
+
+export interface RecurringTransaction {
+  id: string;
+  user_id: string;
+  description: string;
+  amount: number;
+  direction: 'income' | 'expense' | 'transfer';
+  category: string;
+  account: string;
+  interval_value: number;
+  interval_type: string;
+  next_date: string;
+  end_date: string | null;
+  active: number;
+  created_at: string;
+}
+
 export interface ImportSummary {
   totalRows: number;
   validRows: number;
