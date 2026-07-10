@@ -1,4 +1,4 @@
-import React, { useState, useTransition, FormEvent } from "react";
+import React, { useState, FormEvent } from "react";
 import { Category } from "../types";
 import { Plus, Edit3, Trash2, FolderCode, Save, X, Activity } from "lucide-react";
 
@@ -24,8 +24,6 @@ export default function CategoryManager({
   // States for inline editing custom categories
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
-
-  const [isPending, startTransition] = useTransition();
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -66,13 +64,11 @@ export default function CategoryManager({
   };
 
   const handleDelete = async (catId: string) => {
-    startTransition(async () => {
-      try {
-        await onDeleteCategory(catId);
-      } catch (err: any) {
-        setError(err?.message || "Уг ангиллыг устгах боломжгүй (гүйлгээнд ашиглаж байна).");
-      }
-    });
+    try {
+      await onDeleteCategory(catId);
+    } catch (err: any) {
+      setError(err?.message || "Уг ангиллыг устгах боломжгүй (гүйлгээнд ашиглаж байна).");
+    }
   };
 
   return (
@@ -100,7 +96,7 @@ export default function CategoryManager({
               <button
                 type="button"
                 className={`flex-1 py-1 text-[10px] font-bold rounded-md transition-all cursor-pointer uppercase ${
-                  type === "expense" ? "bg-white text-rose-600 shadow-3xs" : "text-slate-500 hover:text-slate-800"
+                  type === "expense" ? "bg-white text-rose-600 shadow-xs" : "text-slate-500 hover:text-slate-800"
                 }`}
                 onClick={() => setType("expense")}
               >
@@ -109,7 +105,7 @@ export default function CategoryManager({
               <button
                 type="button"
                 className={`flex-1 py-1 text-[10px] font-bold rounded-md transition-all cursor-pointer uppercase ${
-                  type === "income" ? "bg-white text-emerald-600 shadow-3xs" : "text-slate-500 hover:text-slate-800"
+                  type === "income" ? "bg-white text-emerald-600 shadow-xs" : "text-slate-500 hover:text-slate-800"
                 }`}
                 onClick={() => setType("income")}
               >
@@ -157,9 +153,7 @@ export default function CategoryManager({
               return (
                 <div 
                   key={cat.id} 
-                  className={`flex items-center justify-between p-2.5 bg-slate-50 border border-slate-100/60 rounded-xl transition-all ${
-                    isPending ? "opacity-60" : ""
-                  }`}
+                  className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-100/60 rounded-xl transition-all"
                 >
                   <div className="flex items-center gap-2 flex-1 mr-2 min-w-0">
                     <span className={`text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-md uppercase flex-shrink-0 ${typeColor}`}>
@@ -216,7 +210,7 @@ export default function CategoryManager({
                           </button>
                           <button
                             onClick={() => handleDelete(cat.id)}
-                            className="p-1.5 hover:bg-white border border-transparent hover:border-slate-200 text-slate-405 hover:text-rose-600 rounded-lg transition-all cursor-pointer"
+                            className="p-1.5 hover:bg-white border border-transparent hover:border-slate-200 text-slate-400 hover:text-rose-600 rounded-lg transition-all cursor-pointer"
                             title="Устгах"
                           >
                             <Trash2 className="h-3 w-3" />

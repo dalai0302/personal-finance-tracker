@@ -1,4 +1,4 @@
-import React, { useState, useRef, useTransition, useMemo, ChangeEvent, DragEvent } from "react";
+import React, { useState, useRef, useMemo, ChangeEvent, DragEvent } from "react";
 import { ImportPreviewItem, ImportSummary } from "../types";
 import { formatMNT } from "./FinancialStats";
 import { 
@@ -58,15 +58,12 @@ export default function StatementImporter({ categories, token, onImportComplete 
   const [ignoredKeys, setIgnoredKeys] = useState<Set<string>>(new Set());
   
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isPending, startTransition] = useTransition();
 
   const handleTextChange = (text: string) => {
-    startTransition(() => {
-      setCsvText(text);
-      if (text === "") {
-        setUploadedFile(null);
-      }
-    });
+    setCsvText(text);
+    if (text === "") {
+      setUploadedFile(null);
+    }
   };
 
   // File triggers

@@ -1,0 +1,6 @@
+build/
+.env
+*.db
+*.db-*
+coverage.out
+coverage.html

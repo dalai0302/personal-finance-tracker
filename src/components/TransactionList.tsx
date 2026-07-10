@@ -142,7 +142,7 @@ export default function TransactionList({ transactions, onDeleteTransaction }: L
               onClick={() => setFilterDirection(dir)}
               className={`px-3 py-1 text-[10px] font-bold rounded-lg uppercase transition-all cursor-pointer ${
                 filterDirection === dir
-                  ? "bg-white text-slate-900 shadow-3xs"
+                  ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -203,7 +203,7 @@ export default function TransactionList({ transactions, onDeleteTransaction }: L
               id={`transaction-row-${t.id}`}
             >
               <div className="flex items-center gap-3">
-                <span className="h-9 w-9 rounded-xl bg-white flex items-center justify-center border border-slate-200/50 shadow-3xs flex-shrink-0">
+                <span className="h-9 w-9 rounded-xl bg-white flex items-center justify-center border border-slate-200/50 shadow-xs flex-shrink-0">
                   {getCategoryIcon(t.category, t.direction)}
                 </span>
                 

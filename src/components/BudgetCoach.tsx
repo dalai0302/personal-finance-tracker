@@ -138,7 +138,7 @@ export default function BudgetCoach({ transactions, budgets, token }: CoachProps
 
       {/* Header */}
       <div className="flex items-center gap-2.5 mb-4 relative z-10">
-        <span className="h-8 w-8 bg-indigo-500/20 text-indigo-300 rounded-xl flex items-center justify-center border border-indigo-400/20 shadow-3xs flex-shrink-0">
+        <span className="h-8 w-8 bg-indigo-500/20 text-indigo-300 rounded-xl flex items-center justify-center border border-indigo-400/20 shadow-xs flex-shrink-0">
           <Sparkles className="h-4.5 w-4.5 text-indigo-400" />
         </span>
         <div>
